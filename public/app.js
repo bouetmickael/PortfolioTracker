@@ -1030,17 +1030,42 @@ async function ajouterPortefeuille() {
 }
 
 // Export Excel detaille du portefeuille (GET /api/portefeuilles/:id/export).
-// Navigation directe vers l'URL (cookie de session, reponse en
-// Content-Disposition: attachment) plutot que fetch + blob : le telechargement
-// d'un blob est peu fiable dans une PWA installee sur iOS.
-function exporterPortefeuille(portefeuille) {
+// Une navigation directe vers l'URL remplacerait l'ecran de la PWA installee
+// (iOS) par l'apercu du fichier, sans bouton retour. Le fichier est donc
+// recupere en blob puis remis via la feuille de partage native (l'app reste
+// ouverte : Enregistrer dans Fichiers, Ouvrir dans Excel...). Repli : lien
+// de telechargement classique si le partage de fichiers est indisponible.
+async function exporterPortefeuille(portefeuille) {
   if (!portefeuille) return;
-  const lien = document.createElement('a');
-  lien.href = `/api/portefeuilles/${portefeuille.id}/export`;
-  lien.download = '';
-  document.body.appendChild(lien);
-  lien.click();
-  lien.remove();
+
+  await executerAction(async () => {
+    const res = await apiFetch(`/api/portefeuilles/${portefeuille.id}/export`);
+    if (!res.ok) throw new Error('Erreur export du portefeuille');
+
+    const disposition = res.headers.get('Content-Disposition') || '';
+    const nomFichier = (disposition.match(/filename="([^"]+)"/) || [])[1] || 'portefeuille.xlsx';
+    const blob = await res.blob();
+    const fichier = new File([blob], nomFichier, { type: blob.type });
+
+    if (navigator.canShare && navigator.canShare({ files: [fichier] })) {
+      try {
+        await navigator.share({ files: [fichier], title: nomFichier });
+        return;
+      } catch (error) {
+        // Feuille de partage fermee par l'utilisateur : rien a signaler.
+        if (error.name === 'AbortError') return;
+      }
+    }
+
+    const url = URL.createObjectURL(blob);
+    const lien = document.createElement('a');
+    lien.href = url;
+    lien.download = nomFichier;
+    document.body.appendChild(lien);
+    lien.click();
+    lien.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  }, 'Erreur export portefeuille');
 }
 
 async function renommerPortefeuille(portefeuille) {

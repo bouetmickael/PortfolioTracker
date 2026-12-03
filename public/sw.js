@@ -2,7 +2,7 @@
  * SERVICE WORKER - PORTFOLIO TRACKER
  */
 
-const CACHE_NAME = 'portfolio-tracker-v8';
+const CACHE_NAME = 'portfolio-tracker-v9';
 const urlsToCache = [
   '/',
   '/index.html',

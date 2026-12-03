@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.10.26
+
+- **Correctif** : l'export Excel remplacait l'ecran de l'app (PWA iOS) par
+  l'apercu du fichier, sans moyen de revenir. `exporterPortefeuille()`
+  (`public/app.js`) recupere desormais le fichier en blob et le remet via
+  la feuille de partage native (`navigator.share` avec fichier) : l'app
+  reste ouverte. Repli sur un lien de telechargement si le partage de
+  fichiers est indisponible. Cache du service worker v9.
+
 ## 1.10.25
 
 - **Nouveau** : export Excel detaille d'un portefeuille. Bouton

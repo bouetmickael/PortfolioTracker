@@ -1079,8 +1079,10 @@ délibéré antérieur, non remis en cause).
     un état détaillé du portefeuille au format Excel). Bouton `icon-download`
     de l'en-tête du portefeuille actif : déclenche le téléchargement de
     `portefeuille-<nom>-<date>.xlsx` (`exporterPortefeuille()`,
-    `public/app.js`, navigation directe vers `GET /api/portefeuilles/:id/
-    export` plutôt que fetch + blob, peu fiable en PWA iOS). Feuille
+    `public/app.js`, fetch + blob puis feuille de partage native
+    `navigator.share` avec fichier — une navigation directe vers l'URL
+    remplaçait l'écran de la PWA iOS par l'aperçu du fichier, sans bouton
+    retour (correctif v1.10.26) ; repli sur un lien de téléchargement). Feuille
     « Synthese » (valeur totale, coût, +/- value latente, variation du jour,
     en EUR et %) et feuille « Positions » (une ligne par valeur dans l'ordre
     d'affichage, colonnes coût/valeur/+/- value/variation du jour/poids

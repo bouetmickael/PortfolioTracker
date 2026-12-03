@@ -4,6 +4,7 @@
 // quelques mots - le detail technique reste dans CHANGELOG.md. Plus recent
 // en premier. Une entree par version fonctionnelle (voir CLAUDE.md).
 const NOUVEAUTES = [
+  { version: '1.10.26', items: ['Export Excel : le fichier s\'ouvre via le partage iPhone, sans quitter l\'application.'] },
   { version: '1.10.25', items: ['Portefeuilles : export Excel detaille (synthese + positions) via le bouton de telechargement.'] },
   { version: '1.10.24', items: ['Notifications push sur iPhone pour vos alertes : menu utilisateur > Activer les notifications.'] },
   { version: '1.10.23', items: ['Toucher le numero de version ouvre cette liste des nouveautes.'] },
