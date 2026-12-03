@@ -5,7 +5,6 @@ const { normalizeTicker } = require('../ticker');
 const { nextOrdre } = require('../ordre');
 const { verifierTickerExiste, supprimerAlertesOrphelines } = require('../valeurs');
 const { toPositionsArray, creerPosition } = require('../portefeuilles');
-const { construireClasseur, nomFichier } = require('../exportPortefeuille');
 const { asyncHandler } = require('../middleware/asyncHandler');
 
 const router = express.Router();
@@ -17,7 +16,7 @@ router.use(requireAuth);
 // reste strictement privee. Meme pattern que sectionPossedee()
 // (server/routes/sections.js).
 function portefeuillePossede(userId, portefeuilleId) {
-  return db.prepare('SELECT id FROM portefeuilles WHERE id = ? AND user_id = ?').get(portefeuilleId, userId);
+  return db.prepare('SELECT id, nom FROM portefeuilles WHERE id = ? AND user_id = ?').get(portefeuilleId, userId);
 }
 
 router.get('/', (req, res) => {
@@ -98,9 +97,7 @@ router.get('/:id/positions', (req, res) => {
 router.get(
   '/:id/export',
   asyncHandler(async (req, res) => {
-    const portefeuille = db
-      .prepare('SELECT id, nom FROM portefeuilles WHERE id = ? AND user_id = ?')
-      .get(req.params.id, req.session.userId);
+    const portefeuille = portefeuillePossede(req.session.userId, req.params.id);
     if (!portefeuille) {
       return res.status(404).json({ error: 'Portefeuille introuvable' });
     }
@@ -109,6 +106,8 @@ router.get(
       .prepare('SELECT * FROM portefeuille_lignes WHERE portefeuille_id = ? ORDER BY ordre ASC')
       .all(portefeuille.id);
 
+    // Chargement paresseux : exceljs est lourd, inutile au demarrage du serveur.
+    const { construireClasseur, nomFichier } = require('../exportPortefeuille');
     const date = new Date();
     const wb = await construireClasseur({ portefeuille, positions: toPositionsArray(rows), date });
     const buffer = await wb.xlsx.writeBuffer();

@@ -61,17 +61,21 @@ async function construireClasseur({ portefeuille, positions, date = new Date() }
   const derniere = n + 1;
   const ligneTotal = n + 2;
 
-  const totalValeur = triees.reduce((acc, p) => acc + p.cours * p.quantite, 0);
-  const totalCout = triees.reduce((acc, p) => acc + p.prixRevient * p.quantite, 0);
-  const totalVeille = triees.reduce((acc, p) => acc + coursVeille(p.cours, p.variation) * p.quantite, 0);
+  // Une seule passe : cout/valeur/veille de chaque position, puis totaux.
+  const calculs = triees.map((p) => ({
+    cout: p.prixRevient * p.quantite,
+    valeur: p.cours * p.quantite,
+    veille: coursVeille(p.cours, p.variation)
+  }));
+  const totalValeur = calculs.reduce((acc, c) => acc + c.valeur, 0);
+  const totalCout = calculs.reduce((acc, c) => acc + c.cout, 0);
+  const totalVeille = calculs.reduce((acc, c, i) => acc + c.veille * triees[i].quantite, 0);
   const totalJour = totalValeur - totalVeille;
   const latentePct = totalCout ? (totalValeur - totalCout) / totalCout : 0;
 
   triees.forEach((p, i) => {
     const r = i + 2;
-    const cout = p.prixRevient * p.quantite;
-    const valeur = p.cours * p.quantite;
-    const veille = coursVeille(p.cours, p.variation);
+    const { cout, valeur, veille } = calculs[i];
     feuille.addRow({
       ticker: p.ticker,
       nom: p.nom || p.ticker,

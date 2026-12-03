@@ -1617,3 +1617,45 @@ variables d'environnement, vérification).
   - Correctifs reportés des revues n°1 à n°10 toujours non traités (liste
     inchangée, voir Revues n°1 à n°10 ci-dessus) — aucun n'a été adressé
     cette session.
+
+### 2026-12-03 — Revue n°12
+
+- **Portée** : diff cumulé depuis la clôture de la Revue n°11 (`663c3ad`)
+  jusqu'à `HEAD` (`7a1da5d`), `git diff 663c3ad..HEAD -- server/ public/
+  ':!public/vendor'`, Sessions 68 à 74 (modification de position,
+  graphique sans données, correctifs avant-bourse/login/tuiles, alertes
+  depuis le graphique d'une position, nom sur les cartes d'alerte, popup
+  des nouveautés, push iPhone, export Excel). `/simplify` (4 agents :
+  réutilisation, simplification, efficacité, altitude).
+- **Correctifs appliqués** (risque faible, comportement inchangé, pas
+  d'incrément de version, vérifiés par `node --test test/*.test.js`,
+  100/100) : `GET /api/portefeuilles/:id/export` réutilise
+  `portefeuillePossede()` (qui sélectionne désormais aussi `nom`) au lieu
+  d'un SELECT en ligne ; `construireClasseur()` calcule coût/valeur/veille
+  de chaque position en une seule passe au lieu de quatre ; `exceljs`
+  chargé paresseusement dans le handler d'export (démarrage du serveur
+  allégé).
+- **Correctifs reportés** :
+  - Repli « valeurs, sinon portefeuille_lignes » codé à plusieurs endroits
+    (`jobs/alerts.js`, `alerteNom.js`, `supprimerAlertesOrphelines`,
+    `coursConnu()` client) : vue SQL `titres_suivis` ou getter unique à
+    envisager ; touche le déclenchement des alertes (risque moyen/élevé).
+  - Nettoyage des alertes orphelines appelé à la main à chaque suppression
+    (triggers SQLite ou helper `supprimerLigneEtAlertes()`).
+  - Requêtes d'alertes à 4-6 sous-requêtes corrélées par alerte (job toutes
+    les 2 min, polling `GET /api/alertes`) : gain faible à cette échelle,
+    JOIN/GROUP BY toujours écarté (invariant « un cours par ticker »).
+  - Envois push séquentiels par appareil, puis push/email en série dans
+    `checkAlerts()` ; confirmation push attendue avant la réponse de
+    `POST /api/push/abonnement` (`Promise.allSettled`/fire-and-forget).
+  - Pile de modales (`fermerModaleAlerte()`, z-index 1100 dédié).
+  - `coursVeille` dérivé une 3e fois (export serveur) : colonne
+    `cours_veille` persistée + endpoint de synthèse (migration de schéma).
+  - `fetchDernierPrixPreMarket()` : `period1/period2` bornés (comportement
+    Yahoo à valider) ; garde de réponse chart répétée dans `chart.js`
+    (`extraireResultatChart()` existe) ; repli `nom || ticker` en 3 sites ;
+    drapeau `redirectionEnCours` quasi redondant dans `public/auth.js`
+    (zone sensible, bug de login déjà corrigé en Session 70) ; nettoyage
+    probablement mort dans `creerAlerte()` ; `CACHE_NAME` du service worker
+    bumpé à la main ; nom trompeur de `alerteNom.js`.
+  - Reports des revues n°1 à n°11 toujours non traités.
