@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.10.25
+
+- **Nouveau** : export Excel detaille d'un portefeuille. Bouton
+  "Exporter en Excel" (icone `icon-download`) dans l'en-tete du portefeuille
+  actif (visible des qu'il contient au moins une valeur). Fichier
+  `portefeuille-<nom>-<date>.xlsx` : feuille "Synthese" (valeur totale, cout,
+  plus/moins-value latente, variation du jour, en EUR et en %) et feuille
+  "Positions" (ticker, nom, type, quantite, prix de revient, cours, cout,
+  valeur, +/- value, variation du jour, poids, derniere MAJ du cours, ligne
+  TOTAL, filtres). Les montants derives sont de vraies formules Excel.
+  Serveur : `GET /api/portefeuilles/:id/export` (`server/routes/
+  portefeuilles.js`), generation dans `server/exportPortefeuille.js`,
+  dependance `exceljs`. Cache du service worker v8.
+
 ## 1.10.24
 
 - **Nouveau** : notifications push sur iPhone (Web Push, sans service

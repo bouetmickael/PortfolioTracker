@@ -5,6 +5,7 @@ const { normalizeTicker } = require('../ticker');
 const { nextOrdre } = require('../ordre');
 const { verifierTickerExiste, supprimerAlertesOrphelines } = require('../valeurs');
 const { toPositionsArray, creerPosition } = require('../portefeuilles');
+const { construireClasseur, nomFichier } = require('../exportPortefeuille');
 const { asyncHandler } = require('../middleware/asyncHandler');
 
 const router = express.Router();
@@ -92,6 +93,31 @@ router.get('/:id/positions', (req, res) => {
 
   res.json(toPositionsArray(rows));
 });
+
+// Export Excel detaille du portefeuille (feuilles Synthese + Positions).
+router.get(
+  '/:id/export',
+  asyncHandler(async (req, res) => {
+    const portefeuille = db
+      .prepare('SELECT id, nom FROM portefeuilles WHERE id = ? AND user_id = ?')
+      .get(req.params.id, req.session.userId);
+    if (!portefeuille) {
+      return res.status(404).json({ error: 'Portefeuille introuvable' });
+    }
+
+    const rows = db
+      .prepare('SELECT * FROM portefeuille_lignes WHERE portefeuille_id = ? ORDER BY ordre ASC')
+      .all(portefeuille.id);
+
+    const date = new Date();
+    const wb = await construireClasseur({ portefeuille, positions: toPositionsArray(rows), date });
+    const buffer = await wb.xlsx.writeBuffer();
+
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', `attachment; filename="${nomFichier(portefeuille.nom, date)}"`);
+    res.send(Buffer.from(buffer));
+  })
+);
 
 router.post(
   '/:id/positions',

@@ -324,3 +324,66 @@ test('updatePortefeuilleLignes() met a jour le cours des positions', async () =>
   assert.equal(positions[0].cours, 101.5);
   assert.ok(positions[0].derniereMaj);
 });
+
+test('export Excel : feuilles Synthese/Positions avec totaux et formules', async () => {
+  const ExcelJS = require('exceljs');
+  const { cookie } = await creerUtilisateur(baseUrl, 'pf-export@test.local');
+  const portefeuille = await (
+    await fetch(`${baseUrl}/api/portefeuilles`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: cookie },
+      body: JSON.stringify({ nom: 'CTO Bourso' })
+    })
+  ).json();
+  await fetch(`${baseUrl}/api/portefeuilles/${portefeuille.id}/positions`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: cookie },
+    body: JSON.stringify({ ticker: 'AAPL', quantite: 10, prixRevient: 90 })
+  });
+
+  const res = await fetch(`${baseUrl}/api/portefeuilles/${portefeuille.id}/export`, { headers: { Cookie: cookie } });
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get('content-type'), /spreadsheetml\.sheet/);
+  assert.match(res.headers.get('content-disposition'), /portefeuille-CTO-Bourso-\d{4}-\d{2}-\d{2}\.xlsx/);
+
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.load(Buffer.from(await res.arrayBuffer()));
+  assert.deepEqual(wb.worksheets.map((w) => w.name), ['Synthese', 'Positions']);
+
+  const positions = wb.getWorksheet('Positions');
+  assert.equal(positions.getCell('A2').value, 'AAPL');
+  assert.equal(positions.getCell('D2').value, 10);
+  assert.equal(positions.getCell('E2').value, 90);
+  // mock Yahoo Finance : cours 101.5 -> cout 900, valeur 1015, +/- value 115
+  assert.equal(positions.getCell('H2').value.result, 900);
+  assert.equal(positions.getCell('I2').value.result, 1015);
+  assert.equal(positions.getCell('J2').value.result, 115);
+  assert.equal(positions.getCell('A3').value, 'TOTAL');
+  assert.equal(positions.getCell('I3').value.result, 1015);
+  assert.match(positions.getCell('I3').value.formula, /SUM\(I2:I2\)/);
+
+  const synthese = wb.getWorksheet('Synthese');
+  assert.match(synthese.getCell('A1').value, /CTO Bourso/);
+  assert.equal(synthese.getCell('B5').value.result, 1015);
+});
+
+test('export Excel : portefeuille vide et portefeuille d un autre utilisateur', async () => {
+  const proprietaire = await creerUtilisateur(baseUrl, 'pf-export-a@test.local');
+  const autre = await creerUtilisateur(baseUrl, 'pf-export-b@test.local');
+  const portefeuille = await (
+    await fetch(`${baseUrl}/api/portefeuilles`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: proprietaire.cookie },
+      body: JSON.stringify({ nom: 'Vide' })
+    })
+  ).json();
+
+  const vide = await fetch(`${baseUrl}/api/portefeuilles/${portefeuille.id}/export`, { headers: { Cookie: proprietaire.cookie } });
+  assert.equal(vide.status, 200);
+
+  const interdit = await fetch(`${baseUrl}/api/portefeuilles/${portefeuille.id}/export`, { headers: { Cookie: autre.cookie } });
+  assert.equal(interdit.status, 404);
+
+  const anonyme = await fetch(`${baseUrl}/api/portefeuilles/${portefeuille.id}/export`);
+  assert.equal(anonyme.status, 401);
+});

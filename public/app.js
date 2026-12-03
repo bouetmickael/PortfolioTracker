@@ -1029,6 +1029,20 @@ async function ajouterPortefeuille() {
   }, 'Erreur creation portefeuille');
 }
 
+// Export Excel detaille du portefeuille (GET /api/portefeuilles/:id/export).
+// Navigation directe vers l'URL (cookie de session, reponse en
+// Content-Disposition: attachment) plutot que fetch + blob : le telechargement
+// d'un blob est peu fiable dans une PWA installee sur iOS.
+function exporterPortefeuille(portefeuille) {
+  if (!portefeuille) return;
+  const lien = document.createElement('a');
+  lien.href = `/api/portefeuilles/${portefeuille.id}/export`;
+  lien.download = '';
+  document.body.appendChild(lien);
+  lien.click();
+  lien.remove();
+}
+
 async function renommerPortefeuille(portefeuille) {
   const nom = await showPrompt('Nouveau nom du portefeuille :', portefeuille.nom);
   if (!nom || !nom.trim() || nom.trim() === portefeuille.nom) return;

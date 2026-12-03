@@ -19,6 +19,7 @@
 - **Tâches planifiées** : `node-cron` (deux jobs toutes les 2 minutes, voir
   §3).
 - **Email** : `nodemailer` (SMTP optionnel).
+- **Export Excel** : `exceljs` (`server/exportPortefeuille.js`, `GET /api/portefeuilles/:id/export`, feuilles Synthese + Positions a formules).
 - **Notifications push** : `web-push` (Web Push/VAPID, `server/push.js`, `routes/push.js`).
 - **Configuration** : `dotenv` (mode Docker Compose) ou traduction de
   `/data/options.json` (mode Home Assistant Add-on) — voir
@@ -105,6 +106,7 @@
     ├── load-addon-options.js     # traduction /data/options.json -> variables d'environnement
     ├── yahooFinance.js           # squelette reseau bas niveau Yahoo Finance (fetch/ok/json)
     ├── valeurs.js                # logique valeurs partagee entre routes (mapping, creation/suppression, recherche)
+    ├── exportPortefeuille.js     # generation du classeur Excel d'un portefeuille (exceljs)
     ├── portefeuilles.js          # logique positions de portefeuille partagee entre routes (mapping, insertion)
     ├── partage.js                # controle d'acces aux sections partagees (rolesSection/roleSection/peutEcrire)
     ├── ordre.js                  # calcul du prochain `ordre` disponible (sections/valeurs)

@@ -40,7 +40,8 @@ composant « Partage de section » ci-dessous), `icon-chevron-down`
 sur le graphique, voir composant « Alerte depuis le graphique »
 ci-dessous), `icon-list` (onglet « Suivi » de la barre d'onglets),
 `icon-briefcase` (onglet « Portefeuilles » de la barre d'onglets, voir
-composant « Barre d'onglets » ci-dessous). Toutes
+composant « Barre d'onglets » ci-dessous), `icon-download` (export Excel du
+portefeuille actif, voir composant « Portefeuilles » ci-dessous). Toutes
 en `stroke="currentColor"` (la couleur suit `color` du bouton parent),
 `stroke-width="2"`, viewBox `0 0 24 24`, style trait rond (`stroke-
 linecap`/`stroke-linejoin: round`), taille `20x20` (`.icon`), `16x16`
@@ -998,7 +999,9 @@ délibéré antérieur, non remis en cause).
   - Portefeuille actif (`.portefeuille-detail`, même gabarit de carte
     que `.valeurs-section` — coins arrondis, `--shadow`) : en-tête
     (`.valeurs-section-header` réutilisé) avec le nom du portefeuille et
-    trois actions icône (`icon-plus` ajouter une valeur, `icon-pencil`
+    quatre actions icône (`icon-plus` ajouter une valeur, `icon-download`
+    exporter en Excel — masqué tant que le portefeuille est vide, voir
+    ci-dessous —, `icon-pencil`
     renommer, `icon-trash` supprimer — renommer/supprimer passent par
     les modales prompt/confirm génériques, comme une section). Pas de
     glisser-déposer pour réordonner les **portefeuilles** eux-mêmes
@@ -1072,6 +1075,18 @@ délibéré antérieur, non remis en cause).
     /api/portefeuilles/:id/positions/reorder` (liste ordonnée
     d'identifiants de position, `ordre` réattribué par position dans la
     liste — même contrat que `PUT /api/sections/reorder`).
+  - **Export Excel** (session 2026-12-03, demande explicite utilisateur :
+    un état détaillé du portefeuille au format Excel). Bouton `icon-download`
+    de l'en-tête du portefeuille actif : déclenche le téléchargement de
+    `portefeuille-<nom>-<date>.xlsx` (`exporterPortefeuille()`,
+    `public/app.js`, navigation directe vers `GET /api/portefeuilles/:id/
+    export` plutôt que fetch + blob, peu fiable en PWA iOS). Feuille
+    « Synthese » (valeur totale, coût, +/- value latente, variation du jour,
+    en EUR et %) et feuille « Positions » (une ligne par valeur dans l'ordre
+    d'affichage, colonnes coût/valeur/+/- value/variation du jour/poids
+    calculées par formules Excel, ligne TOTAL, filtres, volet figé). Mêmes
+    définitions que l'écran (coût = quantité × prix de revient, variation du
+    jour dérivée de `cours`/`variation`). Montants en EUR comme dans l'app.
   - Ajout d'une position : modale dédiée (`#modalAddPosition`, même
     gabarit que `#modalAddValeur`) avec le même mécanisme de recherche
     par nom à la saisie que l'ajout d'une valeur suivie (voir §
